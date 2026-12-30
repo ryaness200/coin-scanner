@@ -179,6 +179,16 @@ header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 
 .auto-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-size:11px;color:var(--muted2);}
 .top-btn{padding:4px 11px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted2);font-family:var(--font);font-size:11px;cursor:pointer;}
 .top-btn.active{border-color:var(--blue);color:var(--blue);background:rgba(88,166,255,0.1);}
+
+.trend-chips.top{max-height:104px;overflow-y:auto;padding-right:4px;}
+.coin-krw{font-family:var(--font);font-size:14px;font-weight:500;}
+.coin-krw:empty{display:none;}
+.coin-krw:not(:empty)+.coin-price{font-size:11px;color:var(--muted2);}
+.tool-row{display:flex;gap:4px;margin-bottom:8px;}
+.tool-row .top-btn{padding:4px 7px;font-size:10px;white-space:nowrap;}
+.tool-row .top-btn.on{border-color:var(--yellow);color:var(--yellow);background:rgba(210,153,34,0.12);}
+.link-btn{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:6px;font-family:var(--font);font-size:11px;cursor:pointer;}
+canvas.drawing{cursor:crosshair;}
 </style>
 </head>
 <body>
@@ -202,12 +212,10 @@ header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 
     <!-- 종목 관리 -->
     <div class="coin-mgmt">
       <div class="coin-mgmt-header" onclick="toggleCoinMgmt()">
-        <span class="coin-mgmt-title">⚙ 종목 관리</span>
+        <span class="coin-mgmt-title">⚙ 스캔할 종목 관리</span>
         <span class="coin-mgmt-toggle" id="coinMgmtToggle">펼치기 ▾</span>
       </div>
       <div class="coin-mgmt-body" id="coinMgmtBody">
-        <div class="auto-row"><span>거래대금 상위 자동 포함</span><span id="topBtns" style="display:flex;gap:4px"></span></div>
-        <div class="coin-mgmt-hint" style="margin:0 0 6px">★ 항상 보는 종목</div>
         <div class="coin-tags" id="coinTags"></div>
         <div class="coin-add-row">
           <input class="coin-add-input" id="coinAddInput" placeholder="종목 입력 (예: BTC, SOL...)" maxlength="20"
@@ -215,7 +223,7 @@ header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 
             oninput="this.value=this.value.toUpperCase()" />
           <button class="coin-add-btn" onclick="addCoin()">+ 추가</button>
         </div>
-        <div class="coin-mgmt-hint">※ ✕를 누르면 고정 해제 · 이 기기에 자동 저장 · 바이낸스 USDT 종목만 가능</div>
+        <div class="coin-mgmt-hint">※ ✕를 누르면 삭제 · 이 기기에 자동 저장 · 바이낸스 USDT 종목만 가능</div>
       </div>
     </div>
 
@@ -238,8 +246,8 @@ header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 
       </div>
 
       <!-- 거래량 급증 -->
-      <div class="trend-section-title">⚡ 거래량 급증 코인 (바이낸스 top10)</div>
-      <div class="trend-chips" id="volumeChips">
+      <div class="trend-section-title" style="display:flex;justify-content:space-between;align-items:center"><span>💰 거래대금 상위 (누르면 차트)</span><span id="topBtns" style="display:flex;gap:4px"></span></div>
+      <div class="trend-chips top" id="volumeChips">
         <div class="trend-loading">거래량 데이터 불러오는 중...</div>
       </div>
     </div>
@@ -273,8 +281,10 @@ header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 
 <div class="page" id="chartPage">
   <div class="chart-header">
     <button class="back-btn" onclick="goBack()">← 목록</button>
-    <div class="chart-coin-name" id="chartCoinName">-</div>
+    <div style="flex:1"><div class="chart-coin-name" id="chartCoinName">-</div>
+      <button class="top-btn" id="pinBtn" onclick="togglePin()" style="margin-top:5px"></button></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+      <div class="chart-live-price" id="chartKrw" style="font-size:16px;font-weight:500"></div>
       <div class="chart-live-price" id="chartLivePrice">-</div>
       <div class="chart-change-lbl" id="chartLiveChange">-</div>
       <div class="live-badge" id="chartLive">연결 중</div>
@@ -282,7 +292,7 @@ header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 
   </div>
   <!-- TradingView 버튼 -->
   <div style="background:var(--bg2);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;">
-    <span style="font-size:10px;color:var(--muted2);font-family:var(--font);">손익비 박스 · 핀치 확대 · 드래그 이동</span>
+    <button class="link-btn" onclick="openBithumb()" style="border:1px solid rgba(243,115,33,0.5);background:rgba(243,115,33,0.12);color:#f37321;">빗썸에서 거래 ↗</button>
     <button id="tvBtn" onclick="openTradingView()" style="display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:6px;border:1px solid rgba(39,119,207,0.5);background:rgba(39,119,207,0.12);color:#2777cf;font-family:var(--font);font-size:11px;cursor:pointer;">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h18v18H3V3zm2 2v14h14V5H5zm3 3h8v2H8V8zm0 4h8v2H8v-2zm0 4h5v2H8v-2z"/></svg>
       TradingView에서 보기
@@ -356,10 +366,11 @@ async function api(path){
 function load(key, def){ try{ return JSON.parse(localStorage.getItem('nys_'+key)) ?? def; }catch(e){ return def; } }
 function save(key, v){ try{ localStorage.setItem('nys_'+key, JSON.stringify(v)); }catch(e){} }
 
-// 항상 보는 종목(★) + 거래대금 상위 N개 자동
-const TOP_CHOICES = [20,30,50,100];
+// 스캔할 종목(직접 고른 것만) / 시장 트렌드에 보여줄 거래대금 상위 개수
+const TOP_CHOICES = [20,30,50];
 let FAVS = load('favs', ['BTCUSDT','ETHUSDT','XRPUSDT','SOLUSDT','BNBUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','DOTUSDT']);
-let topN = load('topN', 30);
+let topN = Math.min(load('topN', 20), 50);
+let market = []; // 바이낸스 전체 종목, 거래대금 순
 
 const STABLES = new Set(['USDC','FDUSD','TUSD','USDP','DAI','BUSD','USD1','USDE','XUSD','BFUSD','RLUSD','USDD','PYUSD','EUR','EURI','AEUR','GBP']);
 function isScannable(t){
@@ -370,9 +381,60 @@ function isScannable(t){
   const hi=parseFloat(t.highPrice), lo=parseFloat(t.lowPrice);
   return !(lo>0.98 && hi<1.02 && (hi-lo)/lo<0.005);
 }
-function pickCoins(all){
-  const byVol = all.filter(isScannable).sort((a,b)=>parseFloat(b.quoteVolume)-parseFloat(a.quoteVolume));
-  return byVol.filter((t,i)=>i<topN || FAVS.includes(t.symbol));
+async function loadMarket(){
+  market = (await api('/ticker/24hr')).filter(isScannable)
+    .sort((a,b)=>parseFloat(b.quoteVolume)-parseFloat(a.quoteVolume));
+  renderTop();
+}
+function renderTop(){
+  document.getElementById('topBtns').innerHTML = TOP_CHOICES.map(n =>
+    `<button class="top-btn${n===topN?' active':''}" style="padding:2px 8px;font-size:10px" onclick="setTopN(${n})">${n}</button>`).join('');
+  if(!market.length) return;
+  document.getElementById('volumeChips').innerHTML = market.slice(0,topN).map((t,i)=>{
+    const change=parseFloat(t.priceChangePercent), up=change>=0;
+    return `<div class="trend-chip vol-chip" onclick="openChart('${t.symbol}')">
+      <span class="trend-chip-rank">${i+1}</span>
+      <span class="trend-chip-name">${t.symbol.slice(0,-4)}</span>
+      <span class="trend-chip-change" style="color:${up?'var(--green)':'var(--red)'}">${up?'+':''}${change.toFixed(1)}%</span>
+    </div>`;
+  }).join('');
+}
+
+// ── 빗썸 원화 시세 ──
+const BITHUMB = 'https://api.bithumb.com';
+const krw = {usdt:0, px:{}, listed:null};
+async function loadKrw(symbols){
+  try{
+    if(!krw.listed){
+      const d=(await (await fetch(`${BITHUMB}/public/ticker/ALL_KRW`,{signal:AbortSignal.timeout(10000)})).json()).data;
+      krw.listed=new Set(Object.keys(d).filter(k=>k!=='date'));
+    }
+    const names=[...new Set(['USDT',...symbols.map(s=>s.slice(0,-4))])].filter(n=>krw.listed.has(n));
+    const res=await fetch(`${BITHUMB}/v1/ticker?markets=${names.map(n=>'KRW-'+encodeURIComponent(n)).join(',')}`,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    (await res.json()).forEach(onKrw);
+  }catch(e){ console.warn('bithumb', e.message); }
+}
+function onKrw(t){
+  const name=(t.market||t.code||'').replace('KRW-',''), p=+t.trade_price;
+  if(!(p>0)) return;
+  if(name==='USDT') krw.usdt=p; else krw.px[name]=p;
+  const el=document.querySelector(`.coin-card[data-s="${name}USDT"] .coin-krw`);
+  if(el) el.textContent=fmtKrw(p);
+  if(live && (name==='USDT' || name+'USDT'===chartSymbol)) live.krw();
+}
+// 1달러당 원화: 빗썸에 있는 코인은 빗썸 실제가 기준(김치 프리미엄 포함), 없으면 테더 시세로 환산
+function krwRate(symbol, usd){
+  const p=krw.px[symbol.slice(0,-4)];
+  if(p && usd>0){
+    const r=p/usd;
+    if(!krw.usdt || (r/krw.usdt>0.5 && r/krw.usdt<2)) return {rate:r, price:p, real:true}; // 이름만 같은 다른 코인 방지
+  }
+  return krw.usdt ? {rate:krw.usdt, price:usd*krw.usdt, real:false} : null;
+}
+function fmtKrw(n){
+  const d=n>=100?0:n>=10?1:n>=1?2:n>=0.01?4:7;
+  return '₩'+n.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
 }
 
 // 종목 관리 UI
@@ -388,19 +450,17 @@ function renderCoinTags(){
   document.getElementById('coinTags').innerHTML = FAVS.map(c =>
     `<div class="coin-tag">
       <span>${c.slice(0,-4)}</span>
-      <span class="coin-tag-del" onclick="removeCoin('${c}')" title="고정 해제">✕</span>
-    </div>`).join('') || '<span class="coin-mgmt-hint" style="margin:0">고정한 종목이 없어요</span>';
-  document.getElementById('topBtns').innerHTML = TOP_CHOICES.map(n =>
-    `<button class="top-btn${n===topN?' active':''}" onclick="setTopN(${n})">${n}개</button>`).join('');
+      <span class="coin-tag-del" onclick="removeCoin('${c}')" title="삭제">✕</span>
+    </div>`).join('') || '<span class="coin-mgmt-hint" style="margin:0">추가한 종목이 없어요</span>';
 }
 
-function setTopN(n){ topN = n; save('topN', n); renderCoinTags(); startScan(); }
+function setTopN(n){ topN = n; save('topN', n); renderTop(); }
 
 async function pinCoin(raw){
   const name = raw.trim().toUpperCase().replace(/USDT$/,'');
   if(!name){ showToast('종목명을 입력해주세요'); return false; }
   const symbol = name + 'USDT';
-  if(FAVS.includes(symbol)){ showToast(`${name} 이미 고정된 종목이에요`); return false; }
+  if(FAVS.includes(symbol)){ showToast(`${name} 이미 추가된 종목이에요`); return false; }
   try{ await api(`/ticker/price?symbol=${encodeURIComponent(symbol)}`); }
   catch(e){
     showToast(e.message==='HTTP 400' ? `${name} 바이낸스에 없는 종목이에요` : '연결이 불안정해요. 잠시 후 다시 시도해주세요');
@@ -409,7 +469,7 @@ async function pinCoin(raw){
   if(!FAVS.includes(symbol)) FAVS.push(symbol);
   save('favs', FAVS);
   renderCoinTags();
-  showToast(`${name} 고정했어요 ✓`);
+  showToast(`${name} 스캔 목록에 추가했어요 ✓`);
   startScan(true);
   return true;
 }
@@ -417,20 +477,34 @@ async function addCoin(){
   const input = document.getElementById('coinAddInput');
   if(await pinCoin(input.value)) input.value = '';
 }
-function quickAddCoin(sym){ return pinCoin(sym); }
+// 트렌드에서 누르면 추가하지 않고 차트만 열기
+function viewCoin(sym){
+  const symbol=sym.toUpperCase()+'USDT';
+  if(market.some(t=>t.symbol===symbol)) openChart(symbol);
+  else showToast(`${sym} 바이낸스에 없는 종목이에요`);
+}
+function renderPin(){
+  const on=FAVS.includes(chartSymbol), b=document.getElementById('pinBtn');
+  b.textContent=on?'★ 스캔 목록에 있음':'☆ 스캔 목록에 추가';
+  b.classList.toggle('active',on);
+}
+async function togglePin(){
+  if(FAVS.includes(chartSymbol)) removeCoin(chartSymbol); else await pinCoin(chartSymbol);
+  renderPin();
+}
 
 function removeCoin(symbol){
   FAVS = FAVS.filter(c => c !== symbol);
   save('favs', FAVS);
   renderCoinTags();
-  showToast(`${symbol.slice(0,-4)} 고정 해제했어요`);
+  showToast(`${symbol.slice(0,-4)} 스캔 목록에서 뺐어요`);
   startScan(true);
 }
 
 // ── 실시간 연결 (끊기면 스스로 다시 연결) ──
 class LiveSocket{
-  constructor(onData, onState){
-    this.onData=onData; this.onState=onState;
+  constructor(onData, onState, opt={}){
+    this.opt=opt; this.onData=onData; this.onState=onState;
     this.streams=[]; this.ws=null; this.live=false; this.last=0; this.host=0; this.tries=0; this.timer=null;
     setInterval(()=>{ // 연결은 돼 있는데 데이터가 끊긴 경우
       if(this.streams.length && this.ws && Date.now()-this.last>20000) this.retry();
@@ -444,15 +518,17 @@ class LiveSocket{
     this.drop();
     if(!this.streams.length) return;
     this.last=Date.now();
-    const ws=new WebSocket(`${WS_HOSTS[this.host]}/stream?streams=${this.streams.map(encodeURIComponent).join('/')}`);
-    this.ws=ws;
+    const ws=new WebSocket(this.opt.url || `${WS_HOSTS[this.host]}/stream?streams=${this.streams.map(encodeURIComponent).join('/')}`);
+    this.ws=ws; ws.binaryType='arraybuffer';
+    if(this.opt.hello) ws.onopen=()=>ws.send(this.opt.hello(this.streams));
     ws.onmessage=e=>{
       if(ws!==this.ws) return;
-      const m=JSON.parse(e.data);
-      if(!m.data) return;
+      const m=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data));
+      const d=m.data||m;
+      if(!d.e && !d.code) return;
       this.last=Date.now(); this.tries=0;
       this.state(true);
-      this.onData(m.data);
+      this.onData(d);
     };
     ws.onclose=()=>{ if(ws===this.ws) this.retry(); };
   }
@@ -676,7 +752,6 @@ function fmtVol(n){
 async function loadTrend(){
   loadBTC();
   loadTrending();
-  loadVolumeSurge();
 }
 
 async function loadBTC(){
@@ -729,7 +804,7 @@ async function loadTrending(){
       const changeStr = change !== undefined
         ? (change>=0?`<span style="color:var(--green)">+${change.toFixed(1)}%</span>`:`<span style="color:var(--red)">${change.toFixed(1)}%</span>`)
         : '';
-      return `<div class="trend-chip" onclick="quickAddCoin('${coin.symbol.toUpperCase()}')">
+      return `<div class="trend-chip" onclick="viewCoin('${coin.symbol.toUpperCase().replace(/[^\p{L}\p{N}]/gu,'')}')">
         <span class="trend-chip-rank">#${i+1}</span>
         <span class="trend-chip-name">${coin.symbol.toUpperCase()}</span>
         ${changeStr}
@@ -738,31 +813,6 @@ async function loadTrending(){
     if(!coins.length) chips.innerHTML = '<div class="trend-loading">데이터 없음</div>';
   }catch(e){
     chips.innerHTML = '<div class="trend-loading" style="color:var(--red)">트렌딩 오류 (CoinGecko 일시적 제한)</div>';
-  }
-}
-
-async function loadVolumeSurge(){
-  const chips = document.getElementById('volumeChips');
-  try{
-    const all = await api('/ticker/24hr');
-    const top = all
-      .filter(isScannable)
-      .sort((a,b)=>parseFloat(b.quoteVolume)-parseFloat(a.quoteVolume))
-      .slice(0,10);
-    chips.innerHTML = top.map(t=>{
-      const sym = t.symbol.replace('USDT','');
-      const change = parseFloat(t.priceChangePercent);
-      const isUp = change >= 0;
-      const vol = parseFloat(t.quoteVolume);
-      const volStr = vol>=1e9?(vol/1e9).toFixed(1)+'B$':vol>=1e6?(vol/1e6).toFixed(0)+'M$':'';
-      return `<div class="trend-chip vol-chip" onclick="quickAddCoin('${sym}')">
-        <span class="trend-chip-name">${sym}</span>
-        <span class="trend-chip-change" style="color:${isUp?'var(--green)':'var(--red)'}">${isUp?'+':''}${change.toFixed(1)}%</span>
-        <span style="font-size:9px;color:var(--muted2)">${volStr}</span>
-      </div>`;
-    }).join('');
-  }catch(e){
-    chips.innerHTML = '<div class="trend-loading" style="color:var(--red)">거래량 데이터 오류</div>';
   }
 }
 
@@ -781,8 +831,9 @@ async function startScan(quiet=false){
   if(!allResults.length) list.innerHTML=`<div class="loading"><div class="loading-spin"></div><div>바이낸스 코인 불러오는 중...</div><div class="progress-text" id="progText"></div></div>`;
 
   try{
-    const picked = pickCoins(await api('/ticker/24hr'));
-    if(!picked.length) throw new Error('종목을 불러오지 못했어요');
+    await loadMarket();
+    if(!market.length) throw new Error('종목을 불러오지 못했어요');
+    const picked = market.filter(t=>FAVS.includes(t.symbol));
     const results=[]; let next=0, done=0;
     const worker=async()=>{
       while(next<picked.length){
@@ -791,7 +842,7 @@ async function startScan(quiet=false){
           const candles=parseCandles(await api(`/klines?symbol=${encodeURIComponent(t.symbol)}&interval=5m&limit=300`));
           const price=parseFloat(t.lastPrice), changeRate=parseFloat(t.priceChangePercent);
           const signal=analyze(candles, candles[candles.length-1]?.close ?? price, changeRate);
-          if(signal) results.push({symbol:t.symbol, name:t.symbol.slice(0,-4), rank:i+1, price, changeRate, signal});
+          if(signal) results.push({symbol:t.symbol, name:t.symbol.slice(0,-4), rank:market.indexOf(t)+1, price, changeRate, signal});
         }catch(e){ console.warn(t.symbol, e.message); }
         done++;
         const prog=document.getElementById('progText');
@@ -799,12 +850,13 @@ async function startScan(quiet=false){
       }
     };
     await Promise.all(Array.from({length:5},worker));
-    if(!results.length) throw new Error('캔들 데이터를 받지 못했어요');
+    if(picked.length && !results.length) throw new Error('캔들 데이터를 받지 못했어요');
     allResults=results.sort((a,b)=>a.rank-b.rank);
     lastScan=Date.now();
     document.getElementById('coinCountTxt').textContent=`${results.length}개 종목`;
     list.classList.toggle('quiet',quiet===true);
     updateStats(); renderCards();
+    loadKrw(FAVS);
     listSock.set(allResults.map(r=>`${r.symbol.toLowerCase()}@miniTicker`));
   }catch(e){
     if(allResults.length) showToast('갱신 실패, 잠시 후 다시 시도할게요');
@@ -836,13 +888,17 @@ setInterval(()=>{
   if(onChartPage()){ if(!chartSock.live) syncChart(); }
   else if(Date.now()-lastScan>(listSock.live?60000:20000)) startScan(true);
 },5000);
+setInterval(()=>{
+  if(document.hidden) return;
+  if(!onChartPage()) loadKrw(FAVS); else if(!krwSock.live) loadKrw([chartSymbol]);
+},10000);
 setInterval(()=>{ if(!document.hidden && !onChartPage()) loadTrend(); },300000);
 
 // 휴대폰을 껐다 켜거나 다른 앱에서 돌아왔을 때 바로 따라잡기
 function catchUp(){
   if(document.hidden) return;
   if(listSock.streams.length) listSock.open();
-  if(onChartPage()){ chartSock.open(); syncChart(); }
+  if(onChartPage()){ chartSock.open(); krwSock.open(); syncChart(); }
   else if(Date.now()-lastScan>30000) startScan(true);
 }
 document.addEventListener('visibilitychange',catchUp);
@@ -861,7 +917,7 @@ function setFilter(f,btn){
 function renderCards(){
   const list=document.getElementById('coinsList');
   const filtered=currentFilter==='all'?allResults:allResults.filter(r=>r.signal.type===currentFilter);
-  if(!filtered.length){list.innerHTML='<div class="loading" style="padding:32px 0"><div style="font-size:12px">해당 신호의 코인이 없어요</div></div>';return;}
+  if(!filtered.length){list.innerHTML=`<div class="loading" style="padding:32px 0"><div style="font-size:12px">${allResults.length?'해당 신호의 코인이 없어요':'위의 종목 관리에서 스캔할 코인을 추가해주세요'}</div></div>`;return;}
   const sorted=[...filtered].sort((a,b)=>{
     const o={buy:0,neutral:1,sell:2};
     return o[a.signal.type]-o[b.signal.type]||b.signal.buyScore-a.signal.buyScore;
@@ -874,8 +930,9 @@ function renderCards(){
     return `
     <div class="coin-card ${s.type}" data-s="${r.symbol}" style="animation-delay:${i*.04}s" onclick="openChart('${r.symbol}')">
       <div class="coin-top">
-        <div class="coin-name-wrap"><span class="coin-symbol">${FAVS.includes(r.symbol)?'★ ':''}${r.name}</span><span class="coin-rank">#${r.rank}</span></div>
+        <div class="coin-name-wrap"><span class="coin-symbol">${r.name}</span><span class="coin-rank">#${r.rank}</span></div>
         <div class="coin-price-wrap">
+          <div class="coin-krw">${krw.px[r.name]?fmtKrw(krw.px[r.name]):''}</div>
           <div class="coin-price">${fmtPrice(r.price)}</div>
           <div class="coin-change" style="color:${isUp?'var(--green)':'var(--red)'}">${isUp?'+':''}${r.changeRate.toFixed(2)}%</div>
         </div>
@@ -914,6 +971,10 @@ let chartSymbol=null, chartInterval='5m';
 let priceChart=null, rsiChart2=null, volChart2=null;
 let live=null, chartSeq=0; // live: 지금 열린 차트에 새 데이터를 넣는 통로
 const MAX_CANDLES=500;
+const krwSock=new LiveSocket(onKrw, ()=>{}, {
+  url:'wss://ws-api.bithumb.com/websocket/v1',
+  hello:codes=>JSON.stringify([{ticket:'nys'+Date.now()},{type:'ticker',codes}])
+});
 const chartSock=new LiveSocket(d=>{
   if(!live || d.s!==chartSymbol) return;
   if(d.e==='kline' && d.k.i===chartInterval){
@@ -938,6 +999,35 @@ function openTradingView(){
   window.open(`https://www.tradingview.com/chart/?symbol=BINANCE:${sym}USDT`, '_blank');
 }
 
+function openBithumb(){
+  if(!chartSymbol) return;
+  const name=chartSymbol.slice(0,-4);
+  if(krw.listed && !krw.listed.has(name)){ showToast(`${name}은(는) 빗썸 원화마켓에 없어요`); return; }
+  window.open(`https://www.bithumb.com/react/trade/order/${encodeURIComponent(name)}-KRW`, '_blank', 'noopener');
+}
+
+// 차트 가격 표시 단위와 직접 그린 선
+let unit=load('unit','krw'), drawMode=null, draft=null;
+let lines=[];
+const saveLines=()=>save('lines_'+chartSymbol, lines);
+function setUnit(){ unit=unit==='krw'?'usd':'krw'; save('unit',unit); renderTools(); if(priceChart) priceChart.update('none'); }
+function setDraw(m){
+  if(m==='del' && !lines.length) return showToast('그어 둔 선이 없어요');
+  drawMode=drawMode===m?null:m; draft=null;
+  renderTools();
+  if(drawMode) showToast({h:'차트에서 원하는 가격을 누르세요',t:'시작점과 끝점을 차례로 누르세요',del:'지울 선을 누르세요'}[drawMode]);
+  if(priceChart) priceChart.draw();
+}
+function clearLines(){ lines=[]; draft=null; drawMode=null; saveLines(); renderTools(); if(priceChart) priceChart.draw(); }
+function renderTools(){
+  const el=document.getElementById('toolRow'); if(!el) return;
+  const b=(m,t)=>`<button class="top-btn${drawMode===m?' on':''}" onclick="setDraw('${m}')">${t}</button>`;
+  el.innerHTML=b('h','─ 가로선')+b('t','╱ 추세선')+b('del','지우기')+'<button class="top-btn" onclick="clearLines()">전체삭제</button>'
+    +`<button class="top-btn active" style="margin-left:auto" onclick="setUnit()">${unit==='krw'?'₩ 원화':'$ 달러'}</button>`;
+  document.getElementById('priceCanvas')?.classList.toggle('drawing',!!drawMode);
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && drawMode) setDraw(drawMode); });
+
 function resetZoom(){
   if(live) live.resetView();
 }
@@ -960,6 +1050,10 @@ function destroyCharts(){
 
 async function openChart(symbol){
   chartSymbol = symbol;
+  lines = load('lines_'+symbol, []); drawMode = draft = null;
+  renderPin(); document.getElementById('chartKrw').textContent = '';
+  window.scrollTo(0,0);
+  openKrw(symbol);
   chartInterval = '5m';
   document.getElementById('scanPage').classList.remove('active');
   document.getElementById('chartPage').classList.add('active');
@@ -967,8 +1061,13 @@ async function openChart(symbol){
   buildIntervalBar();
   await loadChart();
 }
+async function openKrw(symbol){
+  await loadKrw([symbol]);
+  if(chartSymbol!==symbol || !onChartPage()) return;
+  krwSock.set(['USDT',symbol.slice(0,-4)].filter(n=>krw.listed?.has(n)).map(n=>'KRW-'+n));
+}
 function goBack(){
-  chartSock.stop();
+  chartSock.stop(); krwSock.stop();
   destroyCharts();
   document.getElementById('chartPage').classList.remove('active');
   document.getElementById('scanPage').classList.add('active');
@@ -984,8 +1083,9 @@ async function loadChart(){
   wrap.innerHTML = `
     <div class="chart-card">
       <div class="chart-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>가격 · MA21(파) · MA50(노) · MA200(핑크) · BB</span><button onclick="resetZoom()" style="flex-shrink:0;font-size:9px;padding:2px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg3);color:var(--muted2);cursor:pointer;font-family:var(--font);">줌 초기화</button></div>
-      <div class="ny-legend"><div class="ny-legend-box"></div>뉴욕 9:00~10:00 구간</div>
-      <div style="position:relative;height:230px"><canvas id="priceCanvas"></canvas></div>
+      <div class="tool-row" id="toolRow"></div>
+      <div class="ny-legend"><div class="ny-legend-box"></div>뉴욕 9:00~10:00 구간 <span id="krwNote" style="margin-left:auto"></span></div>
+      <div style="position:relative;height:340px"><canvas id="priceCanvas"></canvas></div>
     </div>
     <div class="ind-cards">
       <div class="ind-card2"><div class="ind-card2-lbl">RSI (14)</div><div class="ind-card2-val" id="ci-rsi">-</div><div class="ind-card2-sub" id="ci-rsi-sub">-</div><div class="ind-bar"><div class="ind-bar-fill" id="ci-rsi-bar" style="width:50%;background:var(--blue)"></div></div></div>
@@ -997,13 +1097,23 @@ async function loadChart(){
     <div class="chart-card"><div class="chart-title">거래량</div><div style="position:relative;height:90px"><canvas id="volCanvas"></canvas></div></div>
     <div class="loading" id="chartLoading" style="padding:16px"><div class="loading-spin"></div>차트 불러오는 중...</div>
   `;
+  renderTools();
   try{
     const raw = await api(`/klines?symbol=${encodeURIComponent(chartSymbol)}&interval=${chartInterval}&limit=${MAX_CANDLES}`);
     if(seq!==chartSeq) return; // 그사이 다른 차트를 열었음
     const sl = parseCandles(raw);
     if(!sl.length) throw new Error('캔들 데이터가 없어요');
 
-    let changeRate=allResults.find(r=>r.symbol===chartSymbol)?.changeRate ?? 0;
+    let changeRate=allResults.find(r=>r.symbol===chartSymbol)?.changeRate ?? +(market.find(t=>t.symbol===chartSymbol)?.priceChangePercent ?? 0);
+    let rate=0; // 1달러당 원화
+    const updateRate=()=>{
+      const k=krwRate(chartSymbol, sl[sl.length-1].close);
+      document.getElementById('chartKrw').textContent=k?(k.real?'':'≈')+fmtKrw(k.price):'';
+      document.getElementById('krwNote').textContent=k?(k.real?'원화: 빗썸 시세 기준':'원화: 테더 환산 (빗썸 미상장)'):'';
+      // 두 거래소의 체결 시차로 눈금이 떨리지 않게 천천히 따라감
+      if(k) rate=rate && Math.abs(k.rate/rate-1)<0.02 ? rate*0.9+k.rate*0.1 : k.rate;
+    };
+    const fmtU=p=>unit==='krw' && rate && p>0 ? fmtKrw(p*rate) : fmtPrice(p);
     let closes,vols,labels,ma21,ma50,ma200,bb,rsiSeries,avgVol,nyIdx,rrIdx,nyHigh,nyLow;
 
     // 캔들이 바뀔 때마다 지표와 박스를 다시 계산
@@ -1024,6 +1134,7 @@ async function loadChart(){
       nyIdx=s.indices; rrIdx=s.rrIndices; nyHigh=s.high; nyLow=s.low;
     };
     const showHeader=()=>{
+      updateRate();
       document.getElementById('chartLivePrice').textContent=fmtPrice(closes[closes.length-1]);
       const isUp=changeRate>=0, cel=document.getElementById('chartLiveChange');
       cel.textContent=`${isUp?'+':''}${changeRate.toFixed(2)}%`;
@@ -1136,19 +1247,19 @@ async function loadChart(){
             const lx = rrLeft + 5;
             if(profitTopPx > top && profitTopPx < bottom){
               ctx.fillStyle='rgba(63,185,80,0.95)';
-              ctx.fillText('익절 '+fmtPrice(midPrice+range), lx, profitTopPx+12);
+              ctx.fillText('익절 '+fmtU(midPrice+range), lx, profitTopPx+12);
             }
             if(entryTopPx > top && entryTopPx < bottom){
               ctx.fillStyle='rgba(210,153,34,0.95)';
-              ctx.fillText('진입 '+fmtPrice(midPrice), lx, entryTopPx+12);
+              ctx.fillText('진입 '+fmtU(midPrice), lx, entryTopPx+12);
             }
             if(entryBottomPx > top && entryBottomPx < bottom){
               ctx.fillStyle='rgba(210,153,34,0.95)';
-              ctx.fillText('↓ '+fmtPrice(midPrice-range/2), lx, entryBottomPx-4);
+              ctx.fillText('↓ '+fmtU(midPrice-range/2), lx, entryBottomPx-4);
             }
             if(lossBottomPx > top && lossBottomPx < bottom){
               ctx.fillStyle='rgba(248,81,73,0.95)';
-              ctx.fillText('손절 '+fmtPrice(midPrice-range), lx, lossBottomPx-4);
+              ctx.fillText('손절 '+fmtU(midPrice-range), lx, lossBottomPx-4);
             }
             ctx.restore();
           }
@@ -1156,8 +1267,8 @@ async function loadChart(){
 
         // 고점/저점 라벨 (9~10시 박스)
         ctx.font = 'bold 9px DM Mono, monospace';
-        const hlabel = 'H: '+fmtPrice(nyHigh);
-        const llabel = 'L: '+fmtPrice(nyLow);
+        const hlabel = 'H: '+fmtU(nyHigh);
+        const llabel = 'L: '+fmtU(nyLow);
         const htw = ctx.measureText(hlabel).width;
         const ltw = ctx.measureText(llabel).width;
 
@@ -1204,7 +1315,7 @@ async function loadChart(){
 
         // ── 현재가 수평선 (항상 표시) ──
         if(currentPrice) {
-          const cy = y.getPixelForValue(currentPrice);
+          const cy = Math.min(bottom, Math.max(top, y.getPixelForValue(currentPrice)));
           const isUp = changeRate >= 0;
           const lineColor = isUp ? 'rgba(63,185,80,0.7)' : 'rgba(248,81,73,0.7)';
           const bgColor   = isUp ? '#3fb950' : '#f85149';
@@ -1216,16 +1327,16 @@ async function loadChart(){
           ctx.beginPath(); ctx.moveTo(left, cy); ctx.lineTo(right, cy); ctx.stroke();
 
           // 오른쪽 가격 라벨 박스
-          const label = fmtPrice(currentPrice);
+          const label = fmtU(currentPrice);
           ctx.font = 'bold 9px DM Mono, monospace';
           const tw = ctx.measureText(label).width;
           const pad = 4;
           ctx.fillStyle = bgColor;
           ctx.beginPath();
-          ctx.roundRect(right+2, cy-8, tw+pad*2, 16, 3);
+          ctx.roundRect(right, cy-8, tw+pad*2, 16, 3);
           ctx.fill();
           ctx.fillStyle = '#fff';
-          ctx.fillText(label, right+2+pad, cy+3);
+          ctx.fillText(label, right+pad, cy+3);
           ctx.restore();
         }
 
@@ -1244,29 +1355,99 @@ async function loadChart(){
           // 수평선
           ctx.beginPath(); ctx.moveTo(left, my); ctx.lineTo(right, my); ctx.stroke();
 
-          // Y축 가격 라벨
+          // 가격: 오른쪽 축 + 커서 옆
           const hoverPrice = y.getValueForPixel(my);
-          if(hoverPrice) {
-            const hlabel = fmtPrice(hoverPrice);
-            ctx.font = '9px DM Mono, monospace';
-            const htw = ctx.measureText(hlabel).width;
-            ctx.fillStyle = '#1a1d24';
-            ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-            ctx.lineWidth = 1;
+          if(hoverPrice>0) {
             ctx.setLineDash([]);
-            ctx.beginPath();
-            ctx.roundRect(right+2, my-8, htw+8, 16, 3);
-            ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#8b949e';
-            ctx.fillText(hlabel, right+6, my+3);
+            ctx.font = 'bold 10px DM Mono, monospace';
+            ctx.fillStyle = '#58a6ff';
+            ctx.fillRect(right, my-9, chart.width-right, 18);
+            ctx.fillStyle = '#060809';
+            ctx.fillText(fmtU(hoverPrice), right+4, my+3.5);
+
+            const diff=(hoverPrice/currentPrice-1)*100;
+            const c=sl[Math.round(x.getValueForPixel(mx))], d=c&&new Date(c.time);
+            const rows=[
+              [fmtU(hoverPrice), 'bold 13px', '#e6edf3'],
+              [(unit==='krw'&&rate?fmtPrice(hoverPrice):rate?fmtKrw(hoverPrice*rate):'')+`  ${diff>=0?'+':''}${diff.toFixed(2)}%`, '10px', diff>=0?'#3fb950':'#f85149'],
+            ];
+            if(d) rows.push([`${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,'10px','#8b949e']);
+            const w=Math.max(...rows.map(([t,f])=>{ctx.font=`${f} DM Mono, monospace`;return ctx.measureText(t).width;}))+16, h=rows.length*15+9;
+            const bx=mx+14+w>right?mx-14-w:mx+14, by=Math.max(top, my-14-h<top?my+14:my-14-h);
+            ctx.fillStyle='rgba(22,27,34,0.94)'; ctx.strokeStyle='rgba(255,255,255,0.15)';
+            ctx.beginPath(); ctx.roundRect(bx,by,w,h,6); ctx.fill(); ctx.stroke();
+            rows.forEach(([t,f,col],n)=>{ ctx.font=`${f} DM Mono, monospace`; ctx.fillStyle=col; ctx.fillText(t,bx+8,by+16+n*15); });
           }
           ctx.restore();
         }
       }
     };
 
+    // ── 직접 그린 선 (시간·가격으로 저장해서 봉 간격을 바꿔도 제자리) ──
+    const stepMs = sl.length>1 ? sl[1].time-sl[0].time : 60000;
+    const xOf = (chart,t) => chart.scales.x.getPixelForValue((t-sl[0].time)/stepMs);
+    const pointAt = (chart,px,py) => ({t:sl[0].time+chart.scales.x.getValueForPixel(px)*stepMs, p:chart.scales.y.getValueForPixel(py)});
+    const segment = (chart,l) => { // 추세선은 오른쪽 끝까지 연장
+      const {right}=chart.chartArea, y=chart.scales.y;
+      let a={x:xOf(chart,l.a.t),y:y.getPixelForValue(l.a.p)}, b={x:xOf(chart,l.b.t),y:y.getPixelForValue(l.b.p)};
+      if(a.x>b.x) [a,b]=[b,a];
+      if(b.x-a.x>1 && b.x<right) b={x:right,y:a.y+(b.y-a.y)*(right-a.x)/(b.x-a.x)};
+      return [a,b];
+    };
+    const linePlugin = {
+      id:'userLines',
+      afterDraw(chart){
+        const {ctx,chartArea:{left,right,top,bottom},scales:{y}}=chart;
+        const hoverPt=chart._hoverX!==undefined ? pointAt(chart,chart._hoverX,chart._hoverY) : null;
+        const all=draft&&hoverPt ? [...lines,{k:'t',a:draft,b:hoverPt}] : lines;
+        ctx.save(); ctx.setLineDash([]); ctx.lineWidth=1.5; ctx.strokeStyle='#ffb454';
+        all.forEach(l=>{
+          ctx.save(); ctx.beginPath(); ctx.rect(left,top,right-left,bottom-top); ctx.clip(); ctx.beginPath();
+          if(l.k==='h'){ const py=y.getPixelForValue(l.p); ctx.moveTo(left,py); ctx.lineTo(right,py); }
+          else{ const [a,b]=segment(chart,l); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); }
+          ctx.stroke(); ctx.restore();
+          if(l.k==='h'){
+            const py=y.getPixelForValue(l.p);
+            if(py>=top && py<=bottom){
+              ctx.font='bold 9px DM Mono, monospace';
+              ctx.fillStyle='#ffb454'; ctx.fillRect(right,py-8,chart.width-right,16);
+              ctx.fillStyle='#060809'; ctx.fillText(fmtU(l.p),right+4,py+3);
+            }
+          }
+        });
+        if(draft){ ctx.fillStyle='#ffb454'; ctx.beginPath(); ctx.arc(xOf(chart,draft.t),y.getPixelForValue(draft.p),3,0,7); ctx.fill(); }
+        ctx.restore();
+      }
+    };
+
     // 마우스/터치 이벤트로 크로스헤어 위치 저장
     const priceCanvas = document.getElementById('priceCanvas');
+    let down=null;
+    priceCanvas.addEventListener('pointerdown', e => { down={x:e.clientX,y:e.clientY}; });
+    priceCanvas.addEventListener('click', e => {
+      if(!drawMode || !priceChart) return;
+      if(down && Math.hypot(e.clientX-down.x,e.clientY-down.y)>6) return; // 끌어서 이동한 경우
+      const r=priceCanvas.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top, a=priceChart.chartArea;
+      if(px<a.left||px>a.right||py<a.top||py>a.bottom) return;
+      const pt=pointAt(priceChart,px,py);
+      if(drawMode==='h'){ lines.push({k:'h',p:pt.p}); drawMode=null; }
+      else if(drawMode==='t'){
+        if(!draft){ draft=pt; priceChart.draw(); return; }
+        if(draft.t===pt.t) return void showToast('끝점은 다른 시간 위치를 눌러주세요');
+        lines.push({k:'t',a:draft,b:pt}); draft=null; drawMode=null;
+      }else{
+        const dist=l=>{
+          if(l.k==='h') return Math.abs(priceChart.scales.y.getPixelForValue(l.p)-py);
+          const [s,t]=segment(priceChart,l), dx=t.x-s.x, dy=t.y-s.y;
+          const u=Math.max(0,Math.min(1,((px-s.x)*dx+(py-s.y)*dy)/(dx*dx+dy*dy||1)));
+          return Math.hypot(px-s.x-u*dx, py-s.y-u*dy);
+        };
+        const best=lines.map((l,i)=>[dist(l),i]).sort((a,b)=>a[0]-b[0])[0];
+        if(!best || best[0]>12) return void showToast('선에 조금 더 가까이 눌러주세요');
+        lines.splice(best[1],1); drawMode=null;
+      }
+      saveLines(); renderTools(); priceChart.draw();
+    });
     priceCanvas.addEventListener('mousemove', e => {
       const rect = priceCanvas.getBoundingClientRect();
       if(priceChart) { priceChart._hoverX = e.clientX - rect.left; priceChart._hoverY = e.clientY - rect.top; priceChart.draw(); }
@@ -1324,7 +1505,7 @@ async function loadChart(){
     const pd = priceData();
 
     priceChart=new Chart(document.getElementById('priceCanvas'),{
-      type:'line', plugins:[nyPlugin, crosshairPlugin, candlePlugin],
+      type:'line', plugins:[nyPlugin, linePlugin, candlePlugin, crosshairPlugin],
       data:{labels:ext(labels), datasets:[
         {label:'가격',   data:pd[0], borderColor:'rgba(0,0,0,0)', borderWidth:0, pointRadius:0, tension:0, fill:false, order:1},
         {label:'MA21',  data:pd[1],   borderColor:'#58a6ff', borderWidth:1.2, pointRadius:0, tension:.2, fill:false, segment:{borderDash:()=>[3,2]}, order:2},
@@ -1353,8 +1534,9 @@ async function loadChart(){
             max: sl.length + 30,
           },
           y:{
+            position:'right', afterFit:s=>{ s.width=78; },
             grid:{color:'rgba(255,255,255,0.04)'},
-            ticks:{color:'#8b949e', font:{size:9}, maxTicksLimit:6},
+            ticks:{color:'#8b949e', font:{size:9}, maxTicksLimit:8, callback:v=>fmtU(v)},
           }
         }
       }
@@ -1429,6 +1611,7 @@ async function loadChart(){
         queue();
       },
       change(pct){ changeRate=pct; showHeader(); },
+      krw(){ updateRate(); queue(); },
       resetView(){
         priceChart.resetZoom('none');
         const {x,y}=priceChart.options.scales;
@@ -1453,6 +1636,7 @@ async function loadChart(){
 
 // 페이지 초기화
 renderCoinTags();
+renderTop();
 loadTrend();
 startScan();
 
